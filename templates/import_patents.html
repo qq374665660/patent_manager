@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}批量导入专利{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="bi bi-file-earmark-arrow-up me-2"></i>批量导入专利
+        </h2>
+        <a href="{{ url_for('patents_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回专利列表
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">上传Excel文件</h5>
+                    <form action="{{ url_for('import_patents') }}" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="file" class="form-label">选择Excel文件 (.xlsx 或 .xls)</label>
+                            <input type="file" class="form-control" id="file" name="file" accept=".xlsx,.xls" required>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="skip_duplicates" name="skip_duplicates" checked>
+                            <label class="form-check-label" for="skip_duplicates">跳过重复的申请号（而不是停止导入）</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload"></i> 导入数据
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if import_results %}
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">导入结果</h5>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle-fill me-2"></i>总共处理了 <strong>{{ import_results.total }}</strong> 条记录
+                    </div>
+
+                    {% if import_results.success > 0 %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill me-2"></i>成功导入 <strong>{{ import_results.success }}</strong> 条记录
+                    </div>
+                    {% endif %}
+
+                    {% if import_results.duplicates > 0 %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>发现 <strong>{{ import_results.duplicates }}</strong> 条重复记录（根据申请号判断）
+                    </div>
+                    {% endif %}
+
+                    {% if import_results.errors %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-x-circle-fill me-2"></i>导入失败 <strong>{{ import_results.errors|length }}</strong> 条记录
+                        <ul class="mt-2 mb-0">
+                        {% for error in import_results.errors %}
+                            <li>第{{ error.row }}行: {{ error.message }}</li>
+                        {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">导入说明</h5>
+                    <p>请使用系统指定格式的Excel文件进行批量导入。</p>
+                    <h6 class="mt-4">Excel文件要求：</h6>
+                    <ul>
+                        <li>必须包含以下列（支持中英文列名）：
+                            <ul>
+                                <li><strong>application_number</strong>（申请号，必填且唯一）</li>
+                                <li><strong>title</strong>（专利名称，必填）</li>
+                                <li><strong>inventor</strong>（发明人，必填）</li>
+                                <li><strong>agency</strong>（代理机构，必填）</li>
+                                <li><strong>application_date</strong>（申请日，必填，格式：YYYY-MM-DD）</li>
+                                <li><strong>patent_type</strong>（专利类型，必填）</li>
+                            </ul>
+                        </li>
+                        <li>可选列：
+                            <ul>
+                                <li>public_number（公开号）</li>
+                                <li>original_applicant（原始申请人）</li>
+                                <li>current_applicant（当前申请人）</li>
+                                <li>authorization_date（授权日，格式：YYYY-MM-DD）</li>
+                                <li>ipc_class（IPC分类号）</li>
+                                <li>strategic_industry（战略性产业）</li>
+                                <li>legal_status（法律状态）</li>
+                                <li>simple_status（简化状态）</li>
+                                <li>suggested_maintainer（建议维护人）</li>
+                                <li>reminder_email（提醒邮箱）</li>
+                                <li>award_status（报奖情况）</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <div class="mt-4">
+                        <a href="{{ url_for('download_template') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-download"></i> 下载导入模板
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const fileInput = document.getElementById('file');
+        const submitBtn = document.querySelector('button[type="submit"]');
+        
+        fileInput.addEventListener('change', function() {
+            // 验证文件类型
+            const fileName = this.value.toLowerCase();
+            if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls')) {
+                alert('请选择 .xlsx 或 .xls 格式的Excel文件');
+                this.value = '';
+                submitBtn.disabled = true;
+            } else {
+                submitBtn.disabled = false;
+            }
+        });
+    });
+</script>
+{% endblock %} 

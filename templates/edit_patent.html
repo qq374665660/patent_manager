@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}{% if patent %}编辑专利{% else %}新增专利{% endif %} - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
+    <h1 class="h2">
+        {% if patent %}
+        <i class="bi bi-pencil-square me-2"></i>编辑专利
+        {% else %}
+        <i class="bi bi-plus-circle me-2"></i>新增专利
+        {% endif %}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('patents_list') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> 返回列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+            <!-- 表单分组 - 基本信息 -->
+            <div class="mb-4">
+                <h5 class="card-subtitle mb-3 text-primary"><i class="bi bi-info-circle me-2"></i>基本信息</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="title" class="form-label">专利标题 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ patent.title or '' }}" required>
+                        <div class="invalid-feedback">请输入专利标题</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="application_number" class="form-label">申请号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="application_number" name="application_number" value="{{ patent.application_number or '' }}" required {% if patent %}readonly{% endif %}>
+                        <div class="invalid-feedback">请输入有效的申请号</div>
+                        {% if patent %}
+                        <small class="form-text text-muted">申请号不可修改</small>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="application_date" class="form-label">申请日 <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="application_date" name="application_date" value="{{ patent.application_date or '' }}" required>
+                        <div class="invalid-feedback">请选择申请日期</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="reminder_email" class="form-label">提醒邮箱 <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            <input type="email" class="form-control" id="reminder_email" name="reminder_email" value="{{ patent.reminder_email or '' }}" required>
+                        </div>
+                        <div class="invalid-feedback">请输入有效的邮箱地址</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 表单分组 - 缴费信息 -->
+            <div class="mb-4">
+                <h5 class="card-subtitle mb-3 text-primary"><i class="bi bi-cash-coin me-2"></i>缴费信息</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="next_due" class="form-label">下次缴费日期</label>
+                        <input type="date" class="form-control" id="next_due" name="next_due" value="{{ patent.next_due or '' }}" readonly>
+                        <small class="text-muted">自动计算，保存后更新</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="due_amount" class="form-label">应缴金额</label>
+                        <div class="input-group">
+                            <span class="input-group-text">¥</span>
+                            <input type="number" step="0.01" class="form-control" id="due_amount_display" value="{{ patent.due_amount or '' }}" readonly>
+                            <input type="hidden" name="due_amount" value="{{ patent.due_amount or '' }}">
+                        </div>
+                        <small class="text-muted">自动计算，保存后更新</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="patent_year" class="form-label">专利年度</label>
+                        <input type="number" class="form-control" id="patent_year" name="patent_year" readonly>
+                        <small class="text-muted">自动计算，无需填写</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 表单分组 - 详细信息 -->
+            <div class="mb-4">
+                <h5 class="card-subtitle mb-3 text-primary"><i class="bi bi-card-text me-2"></i>详细信息</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="public_number" class="form-label">公开（公告）号</label>
+                        <input type="text" class="form-control" id="public_number" name="public_number" value="{{ patent.public_number or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="inventor" class="form-label">发明人</label>
+                        <input type="text" class="form-control" id="inventor" name="inventor" value="{{ patent.inventor or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="current_applicant" class="form-label">当前申请(专利权)人</label>
+                        <input type="text" class="form-control" id="current_applicant" name="current_applicant" value="{{ patent.current_applicant or '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="legal_status" class="form-label">法律状态 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="legal_status" name="legal_status" required>
+                            <option value="" disabled {% if not patent.legal_status %}selected{% endif %}>请选择</option>
+                            <option value="申请" {% if patent.legal_status == '申请' %}selected{% endif %}>申请</option>
+                            <option value="授权" {% if patent.legal_status == '授权' %}selected{% endif %}>授权</option>
+                            <option value="驳回" {% if patent.legal_status == '驳回' %}selected{% endif %}>驳回</option>
+                            <option value="失效" {% if patent.legal_status == '失效' %}selected{% endif %}>失效</option>
+                        </select>
+                        <div class="invalid-feedback">请选择法律状态</div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="original_applicant" class="form-label">原始申请(专利权)人</label>
+                        <input type="text" class="form-control" id="original_applicant" name="original_applicant" value="{{ patent.original_applicant or '' }}">
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="patent_type" class="form-label">专利类型</label>
+                        <select class="form-select" id="patent_type" name="patent_type">
+                            <option value="" {% if not patent.patent_type %}selected{% endif %}>请选择</option>
+                            <option value="发明专利" {% if patent.patent_type == '发明专利' %}selected{% endif %}>发明专利</option>
+                            <option value="实用新型" {% if patent.patent_type == '实用新型' %}selected{% endif %}>实用新型</option>
+                            <option value="外观设计" {% if patent.patent_type == '外观设计' %}selected{% endif %}>外观设计</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-12">
+                        <label for="award_status" class="form-label">报奖情况</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-trophy"></i></span>
+                            <input type="text" class="form-control" id="award_status" name="award_status" value="{{ patent.award_status or '' }}" 
+                                   placeholder="请输入已报过的奖项，多个奖项请用分号分隔">
+                        </div>
+                        <small class="form-text text-muted">例如：省级发明专利奖; 市科技进步三等奖</small>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="agency" class="form-label">代理机构</label>
+                        <input type="text" class="form-control" id="agency" name="agency" value="{{ patent.agency or '' }}">
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="suggested_maintainer" class="form-label">建议维护人</label>
+                        <input type="text" class="form-control" id="suggested_maintainer" name="suggested_maintainer" value="{{ patent.suggested_maintainer or '' }}">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 表单分组 - 附件上传 -->
+            <div class="mb-4">
+                <h5 class="card-subtitle mb-3 text-primary"><i class="bi bi-paperclip me-2"></i>附件上传</h5>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="file" class="form-label">专利附件</label>
+                        <input class="form-control" type="file" id="file" name="file">
+                        <div class="form-text">支持的文件格式：PDF、DOC、DOCX、JPG、PNG（最大50MB）</div>
+                        {% if patent and patent.file_path %}
+                        <div class="mt-2 p-2 bg-light rounded">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-file-earmark me-2 text-primary"></i>
+                                <span>当前文件:</span>
+                                <a href="{{ url_for('uploaded_file', filename=patent.file_path) }}" target="_blank" class="ms-2">
+                                    {{ patent.file_path }}
+                                </a>
+                                <small class="ms-auto text-muted">上传新文件将覆盖此文件</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提交区域 -->
+            <hr class="my-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <a href="{{ url_for('patents_list') }}" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-x-circle me-1"></i> 取消
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <button class="w-100 btn btn-primary" type="submit">
+                        <i class="bi bi-check-circle me-1"></i> 保存专利
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 申请日期不能选择将来的日期
+        const appDateInput = document.getElementById('application_date');
+        if (appDateInput) {
+            const today = new Date().toISOString().split('T')[0];
+            appDateInput.setAttribute('max', today);
+            
+            // 添加申请日期变更事件，计算专利年度
+            appDateInput.addEventListener('change', function() {
+                calculatePatentYear();
+            });
+            
+            // 初始计算一次
+            calculatePatentYear();
+        }
+        
+        // 计算专利年度函数
+        function calculatePatentYear() {
+            const appDateValue = appDateInput.value;
+            if (!appDateValue) return;
+            
+            const appYear = new Date(appDateValue).getFullYear();
+            const currentYear = new Date().getFullYear();
+            const patentYear = currentYear - appYear + 1;
+            
+            // 更新专利年度字段
+            const patentYearInput = document.getElementById('patent_year');
+            if (patentYearInput) {
+                patentYearInput.value = patentYear;
+                
+                // 添加视觉提示
+                patentYearInput.classList.remove('bg-danger', 'text-white', 'bg-warning', 'bg-success');
+                
+                if (patentYear > 20) {
+                    patentYearInput.classList.add('bg-danger', 'text-white');
+                    patentYearInput.title = '专利已过保护期(20年)';
+                } else if (patentYear >= 15) {
+                    patentYearInput.classList.add('bg-warning');
+                    patentYearInput.title = '专利接近保护期限';
+                } else {
+                    patentYearInput.classList.add('bg-success', 'text-white');
+                    patentYearInput.title = '专利在有效保护期内';
+                }
+            }
+        }
+        
+        // 表单验证
+        const form = document.querySelector('.needs-validation');
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            form.classList.add('was-validated');
+        });
+        
+        // 添加常用奖项的快速选择
+        const awardInput = document.getElementById('award_status');
+        if (awardInput) {
+            const commonAwards = [
+                '省级发明专利奖',
+                '市科技进步三等奖',
+                '市科技进步二等奖',
+                '市科技进步一等奖',
+                '省科技进步奖',
+                '国家科技进步奖'
+            ];
+            
+            // 创建下拉列表容器
+            const dropdown = document.createElement('div');
+            dropdown.className = 'dropdown mt-2';
+            awardInput.parentNode.after(dropdown);
+            
+            // 添加按钮
+            const button = document.createElement('button');
+            button.className = 'btn btn-sm btn-outline-secondary dropdown-toggle';
+            button.type = 'button';
+            button.setAttribute('data-bs-toggle', 'dropdown');
+            button.innerHTML = '选择常用奖项';
+            dropdown.appendChild(button);
+            
+            // 添加下拉菜单
+            const menu = document.createElement('ul');
+            menu.className = 'dropdown-menu';
+            dropdown.appendChild(menu);
+            
+            // 添加奖项选项
+            commonAwards.forEach(award => {
+                const item = document.createElement('li');
+                const link = document.createElement('a');
+                link.className = 'dropdown-item';
+                link.href = '#';
+                link.textContent = award;
+                link.onclick = function(e) {
+                    e.preventDefault();
+                    // 如果已有内容，添加分隔符
+                    if (awardInput.value && !awardInput.value.endsWith('; ')) {
+                        awardInput.value += '; ';
+                    }
+                    awardInput.value += award;
+                };
+                item.appendChild(link);
+                menu.appendChild(item);
+            });
+        }
+    });
+</script>
+{% endblock %}

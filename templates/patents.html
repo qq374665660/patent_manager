@@ -1,0 +1,480 @@
+﻿{% extends "base.html" %}
+{% block title %}专利列表 - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
+    <h1 class="h2"><i class="bi bi-card-list me-2"></i>专利列表</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('new_patent') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> 添加新专利
+        </a>
+        <a href="{{ url_for('export_patents') }}" class="btn btn-outline-secondary ms-2">
+            <i class="bi bi-file-earmark-excel me-1"></i> 导出Excel
+        </a>
+        <form id="bulk-delete-form" action="{{ url_for('bulk_delete_patents') }}" method="POST" class="d-inline">
+            <input type="hidden" name="patent_ids" id="bulk-delete-ids">
+            <button type="submit" id="bulk-delete-btn" class="btn btn-outline-danger ms-2" disabled>
+                <i class="bi bi-trash me-1"></i> 批量删除
+            </button>
+        </form>
+        <span class="ms-2 small text-muted" id="bulk-delete-count">已选 0</span>
+    </div>
+</div>
+
+<!-- 高级筛选（Excel风格） -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">关键词</label>
+                <input type="text" id="filter-keyword" class="form-control" placeholder="标题/申请号/申请人/代理机构...">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">法律状态</label>
+                <select class="form-select" id="filter-status" multiple>
+                    <option value="申请">申请</option>
+                    <option value="授权">授权</option>
+                    <option value="驳回">驳回</option>
+                    <option value="失效">失效</option>
+                </select>
+                <div class="form-text">多选：按 Ctrl/Shift</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">专利类型</label>
+                <select class="form-select" id="filter-type" multiple>
+                    <option value="发明">发明</option>
+                    <option value="实用新型">实用新型</option>
+                    <option value="外观设计">外观设计</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">申请日 从</label>
+                <input type="date" id="filter-app-from" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">申请日 到</label>
+                <input type="date" id="filter-app-to" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">下次缴费日 从</label>
+                <input type="date" id="filter-due-from" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">下次缴费日 到</label>
+                <input type="date" id="filter-due-to" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">缴费金额 最小</label>
+                <input type="number" id="filter-amount-min" class="form-control" step="0.01" min="0">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">缴费金额 最大</label>
+                <input type="number" id="filter-amount-max" class="form-control" step="0.01" min="0">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">申请人</label>
+                <input type="text" id="filter-applicant" class="form-control" placeholder="当前/原始申请人">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">代理机构</label>
+                <input type="text" id="filter-agency" class="form-control">
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" id="filter-apply"><i class="bi bi-funnel me-1"></i> 应用筛选</button>
+                <button class="btn btn-outline-secondary" id="filter-reset">清空筛选</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 统计分析（基于筛选结果） -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <div class="small text-muted">记录数</div>
+                <div class="h5 mb-0" id="stat-count">0</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">缴费金额合计</div>
+                <div class="h5 mb-0" id="stat-sum">0.00</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">缴费金额均值</div>
+                <div class="h5 mb-0" id="stat-avg">0.00</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">缴费金额区间</div>
+                <div class="h5 mb-0" id="stat-range">-</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">分组统计</label>
+                <select class="form-select" id="stat-group">
+                    <option value="legal_status">法律状态</option>
+                    <option value="patent_type">专利类型</option>
+                    <option value="current_applicant">当前申请人</option>
+                    <option value="agency">代理机构</option>
+                    <option value="award_status">奖项</option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>分组值</th>
+                            <th class="text-end">数量</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stat-group-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if patents|length > 0 %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th class="text-center"><input class="form-check-input" type="checkbox" id="select-all"></th>
+                <th>标题</th>
+                <th>申请号</th>
+                <th>申请日</th>
+                <th>法律状态</th>
+                <th>下次缴费日</th>
+                <th>应缴金额</th>
+                <th>专利年度</th>
+                <th class="text-center">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for patent in patents %}
+            <tr
+                data-title="{{ patent.title }}"
+                data-application-number="{{ patent.application_number }}"
+                data-application-date="{{ patent.application_date }}"
+                data-legal-status="{{ patent.legal_status }}"
+                data-next-due="{{ patent.next_due }}"
+                data-due-amount="{{ patent.due_amount }}"
+                data-patent-type="{{ patent.patent_type }}"
+                data-current-applicant="{{ patent.current_applicant }}"
+                data-original-applicant="{{ patent.original_applicant }}"
+                data-agency="{{ patent.agency }}"
+                data-inventor="{{ patent.inventor }}"
+                data-public-number="{{ patent.public_number }}"
+                data-ipc-class="{{ patent.ipc_class }}"
+                data-award-status="{{ patent.award_status }}"
+                data-simple-status="{{ patent.simple_status }}"
+            >
+                <td class="text-center">
+                    <input class="form-check-input row-select" type="checkbox" value="{{ patent.id }}">
+                </td>
+                <td class="fw-bold">{{ patent.title }}</td>
+                <td>{{ patent.application_number }}</td>
+                <td>{{ patent.application_date }}</td>
+                <td>
+                    {% if patent.legal_status == '授权' %}
+                    <span class="badge bg-success">{{ patent.legal_status }}</span>
+                    {% elif patent.legal_status == '申请' %}
+                    <span class="badge bg-warning text-dark">{{ patent.legal_status }}</span>
+                    {% elif patent.legal_status == '驳回' %}
+                    <span class="badge bg-danger">{{ patent.legal_status }}</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ patent.legal_status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if patent.next_due %}
+                        {% if patent.next_due in soon_due_patents %}
+                            <span class="text-danger fw-bold">{{ patent.next_due }}</span>
+                            <small class="d-block text-danger">即将到期</small>
+                        {% else %}
+                            {{ patent.next_due }}
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if patent.due_amount %}
+                        <div>￥ {{ "%.2f"|format(patent.due_amount) }}</div>
+                        {% if patent.due_amount > 5000 %}
+                            <small class="text-danger">高额缴费</small>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% set current_year = now().year %}
+                    {% set app_year = patent.application_date[:4]|int if patent.application_date else 0 %}
+                    {% if app_year > 0 %}
+                        {% set patent_year = current_year - app_year + 1 %}
+                        {% if patent_year > 20 %}
+                            <span class="text-danger">已过期</span>
+                        {% else %}
+                            {{ patent_year }}
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted">N/A</span>
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    <div class="btn-group" role="group">
+                        <a href="{{ url_for('edit_patent', patent_id=patent.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <form action="{{ url_for('delete_patent', patent_id=patent.id) }}" method="POST" style="display:inline;" onsubmit="return confirmDelete(event, '{{ patent.title }}');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info" role="alert">
+    <i class="bi bi-info-circle-fill me-2"></i> 暂无专利数据。
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const rows = Array.from(document.querySelectorAll('table tbody tr'));
+        const selectAllEl = document.getElementById('select-all');
+        const rowChecks = Array.from(document.querySelectorAll('.row-select'));
+        const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+        const bulkDeleteIds = document.getElementById('bulk-delete-ids');
+        const bulkDeleteForm = document.getElementById('bulk-delete-form');
+        const bulkDeleteCount = document.getElementById('bulk-delete-count');
+        const keywordEl = document.getElementById('filter-keyword');
+        const statusEl = document.getElementById('filter-status');
+        const typeEl = document.getElementById('filter-type');
+        const appFromEl = document.getElementById('filter-app-from');
+        const appToEl = document.getElementById('filter-app-to');
+        const dueFromEl = document.getElementById('filter-due-from');
+        const dueToEl = document.getElementById('filter-due-to');
+        const amountMinEl = document.getElementById('filter-amount-min');
+        const amountMaxEl = document.getElementById('filter-amount-max');
+        const applicantEl = document.getElementById('filter-applicant');
+        const agencyEl = document.getElementById('filter-agency');
+        const applyBtn = document.getElementById('filter-apply');
+        const resetBtn = document.getElementById('filter-reset');
+        const statCountEl = document.getElementById('stat-count');
+        const statSumEl = document.getElementById('stat-sum');
+        const statAvgEl = document.getElementById('stat-avg');
+        const statRangeEl = document.getElementById('stat-range');
+        const statGroupEl = document.getElementById('stat-group');
+        const statGroupBody = document.getElementById('stat-group-body');
+
+        function getMultiValues(selectEl) {
+            if (!selectEl) return [];
+            return Array.from(selectEl.selectedOptions).map(o => o.value).filter(Boolean);
+        }
+
+        function toDate(value) {
+            if (!value) return null;
+            const d = new Date(value);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function toNumber(value) {
+            if (value === null || value === undefined || value === '') return null;
+            const n = parseFloat(value);
+            return isNaN(n) ? null : n;
+        }
+
+        function getSelectedIds() {
+            return rowChecks.filter(c => c.checked).map(c => c.value);
+        }
+
+        function updateSelectionState() {
+            const selectedIds = getSelectedIds();
+            if (bulkDeleteCount) {
+                bulkDeleteCount.textContent = `已选 ${selectedIds.length}`;
+            }
+            if (bulkDeleteBtn) {
+                bulkDeleteBtn.disabled = selectedIds.length === 0;
+            }
+            if (selectAllEl) {
+                const visibleChecks = rowChecks.filter(c => {
+                    const tr = c.closest('tr');
+                    return tr && tr.style.display !== 'none';
+                });
+                const allVisibleSelected = visibleChecks.length && visibleChecks.every(c => c.checked);
+                const anyVisibleSelected = visibleChecks.some(c => c.checked);
+                selectAllEl.checked = visibleChecks.length > 0 && allVisibleSelected;
+                selectAllEl.indeterminate = !allVisibleSelected && anyVisibleSelected;
+            }
+        }
+
+        function rowMatches(row) {
+            const data = row.dataset;
+            const keyword = (keywordEl.value || '').trim().toLowerCase();
+            const statusList = getMultiValues(statusEl);
+            const typeList = getMultiValues(typeEl);
+            const appFrom = toDate(appFromEl.value);
+            const appTo = toDate(appToEl.value);
+            const dueFrom = toDate(dueFromEl.value);
+            const dueTo = toDate(dueToEl.value);
+            const amtMin = toNumber(amountMinEl.value);
+            const amtMax = toNumber(amountMaxEl.value);
+            const applicant = (applicantEl.value || '').trim().toLowerCase();
+            const agency = (agencyEl.value || '').trim().toLowerCase();
+
+            const textBlob = [
+                data.title,
+                data.applicationNumber,
+                data.publicNumber,
+                data.currentApplicant,
+                data.originalApplicant,
+                data.agency,
+                data.inventor,
+                data.ipcClass,
+                data.legalStatus,
+                data.patentType,
+                data.awardStatus,
+                data.simpleStatus
+            ].join(' ').toLowerCase();
+
+            if (keyword && !textBlob.includes(keyword)) return false;
+            if (statusList.length && !statusList.includes(data.legalStatus || '')) return false;
+            if (typeList.length && !typeList.includes(data.patentType || '')) return false;
+
+            const appDate = toDate(data.applicationDate);
+            if (appFrom && (!appDate || appDate < appFrom)) return false;
+            if (appTo && (!appDate || appDate > appTo)) return false;
+
+            const dueDate = toDate(data.nextDue);
+            if (dueFrom && (!dueDate || dueDate < dueFrom)) return false;
+            if (dueTo && (!dueDate || dueDate > dueTo)) return false;
+
+            const amount = toNumber(data.dueAmount);
+            if (amtMin !== null && (amount === null || amount < amtMin)) return false;
+            if (amtMax !== null && (amount === null || amount > amtMax)) return false;
+
+            if (applicant) {
+                const apText = ((data.currentApplicant || '') + ' ' + (data.originalApplicant || '')).toLowerCase();
+                if (!apText.includes(applicant)) return false;
+            }
+            if (agency && !(data.agency || '').toLowerCase().includes(agency)) return false;
+
+            return true;
+        }
+
+        function updateStats(visibleRows) {
+            const amounts = [];
+            let sum = 0;
+            visibleRows.forEach(r => {
+                const v = toNumber(r.dataset.dueAmount);
+                if (v !== null) {
+                    amounts.push(v);
+                    sum += v;
+                }
+            });
+            statCountEl.textContent = String(visibleRows.length);
+            statSumEl.textContent = sum.toFixed(2);
+            statAvgEl.textContent = amounts.length ? (sum / amounts.length).toFixed(2) : '0.00';
+            if (amounts.length) {
+                const min = Math.min.apply(null, amounts);
+                const max = Math.max.apply(null, amounts);
+                statRangeEl.textContent = `${min.toFixed(2)} ~ ${max.toFixed(2)}`;
+            } else {
+                statRangeEl.textContent = '-';
+            }
+
+            const groupKey = statGroupEl.value;
+            const counter = new Map();
+            visibleRows.forEach(r => {
+                const key = (r.dataset[groupKey] || '空').trim() || '空';
+                counter.set(key, (counter.get(key) || 0) + 1);
+            });
+            const sorted = Array.from(counter.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            statGroupBody.innerHTML = '';
+            sorted.forEach(([k, v]) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${k}</td><td class="text-end">${v}</td>`;
+                statGroupBody.appendChild(tr);
+            });
+        }
+
+        function applyFilters() {
+            const visible = [];
+            rows.forEach(row => {
+                if (rowMatches(row)) {
+                    row.style.display = '';
+                    visible.push(row);
+                } else {
+                    row.style.display = 'none';
+                    const cb = row.querySelector('.row-select');
+                    if (cb) {
+                        cb.checked = false;
+                    }
+                }
+            });
+            updateStats(visible);
+            updateSelectionState();
+        }
+
+        function resetFilters() {
+            keywordEl.value = '';
+            appFromEl.value = '';
+            appToEl.value = '';
+            dueFromEl.value = '';
+            dueToEl.value = '';
+            amountMinEl.value = '';
+            amountMaxEl.value = '';
+            applicantEl.value = '';
+            agencyEl.value = '';
+            Array.from(statusEl.options).forEach(o => o.selected = false);
+            Array.from(typeEl.options).forEach(o => o.selected = false);
+            applyFilters();
+        }
+
+        if (selectAllEl) {
+            selectAllEl.addEventListener('change', () => {
+                const visibleChecks = rowChecks.filter(c => {
+                    const tr = c.closest('tr');
+                    return tr && tr.style.display !== 'none';
+                });
+                visibleChecks.forEach(c => {
+                    c.checked = selectAllEl.checked;
+                });
+                updateSelectionState();
+            });
+        }
+
+        rowChecks.forEach(c => c.addEventListener('change', updateSelectionState));
+
+        if (bulkDeleteForm) {
+            bulkDeleteForm.addEventListener('submit', (e) => {
+                const selectedIds = getSelectedIds();
+                if (!selectedIds.length) {
+                    e.preventDefault();
+                    return;
+                }
+                const ok = confirm(`确定要批量删除选中的 ${selectedIds.length} 条专利吗？此操作不可恢复。`);
+                if (!ok) {
+                    e.preventDefault();
+                    return;
+                }
+                bulkDeleteIds.value = selectedIds.join(',');
+            });
+        }
+
+        applyBtn.addEventListener('click', applyFilters);
+        resetBtn.addEventListener('click', resetFilters);
+        statGroupEl.addEventListener('change', () => applyFilters());
+
+        applyFilters();
+    });
+</script>
+{% endblock %}

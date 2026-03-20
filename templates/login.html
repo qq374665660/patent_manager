@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 - 专利管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui_compat.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        :root {
+            --primary: #0f4c5c;
+            --primary-dark: #0b3a47;
+            --accent: #c47b36;
+            --light: #f6f1e9;
+            --dark: #192024;
+            --gray-light: #dde3e6;
+            --surface: #ffffff;
+            --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            --font-display: "ZCOOL XiaoWei", "Noto Serif SC", "Times New Roman", serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            background-color: var(--light);
+            background-image:
+                radial-gradient(1200px 800px at 10% -10%, rgba(196, 123, 54, 0.18), transparent 60%),
+                radial-gradient(900px 700px at 110% 10%, rgba(15, 76, 92, 0.2), transparent 55%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(246, 241, 233, 0.95));
+            font-family: var(--font-body);
+            color: var(--dark);
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(15, 42, 50, 0.06) 1px, transparent 1px);
+            background-size: 18px 18px;
+            opacity: 0.25;
+            pointer-events: none;
+        }
+
+        .form-signin {
+            width: 100%;
+            max-width: 420px;
+            padding: 36px;
+            margin: auto;
+            background-color: rgba(255, 255, 255, 0.92);
+            border-radius: 16px;
+            border: 1px solid rgba(15, 42, 50, 0.08);
+            box-shadow: 0 18px 36px rgba(15, 42, 50, 0.16);
+            backdrop-filter: blur(10px);
+        }
+
+        .form-signin .form-floating:focus-within {
+            z-index: 2;
+        }
+
+        .brand-logo {
+            color: var(--accent);
+            font-size: 2.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            letter-spacing: 0.4px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            padding: 10px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(15, 42, 50, 0.2);
+        }
+
+        .form-control {
+            border-radius: 10px;
+            padding: 12px;
+            height: auto;
+            border: 1px solid var(--gray-light);
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.2rem rgba(15, 76, 92, 0.2);
+        }
+
+        .form-floating > label {
+            padding: 12px;
+        }
+    </style>
+</head>
+<body class="text-center">
+    <main class="form-signin">
+        <div class="brand-logo">
+            <i class="bi bi-award"></i>
+        </div>
+        <h1 class="h3 mb-4 fw-normal">专利管理系统</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="username" name="username" placeholder="???" required>
+                <label for="username"><i class="bi bi-person"></i> ???</label>
+            </div>
+            <div class="form-floating mb-4">
+                <input type="password" class="form-control" id="password" name="password" placeholder="密码" required>
+                <label for="password"><i class="bi bi-lock"></i> 密码</label>
+            </div>
+            <button class="w-100 btn btn-lg btn-primary mt-2" type="submit">
+                <i class="bi bi-box-arrow-in-right"></i> 登录
+            </button>
+            <p class="mt-5 mb-3 text-muted">&copy; 2023-2025 专利管理系统</p>
+        </form>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

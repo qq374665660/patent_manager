@@ -1,0 +1,17 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+patents.db
+*.db
+uploads/
+logs/
+
+config.py
+AGENTS.md
+qingdan/
+
+Thumbs.db
+QQ20260210-093132.png
+readme.txt

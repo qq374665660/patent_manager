@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
+    <h1 class="h2"><i class="bi bi-speedometer2 me-2"></i>仪表盘</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('export_patents') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-file-earmark-excel me-1"></i> 导出数据
+            </a>
+        </div>
+        <a href="{{ url_for('new_patent') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> 新增专利
+        </a>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card text-white bg-primary h-100 stats-card">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-archive me-2"></i>
+                <span>专利总数</span>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title display-4 mb-4">{{ stats.total }}</h5>
+                <p class="card-text">当前系统中管理的所有专利数量。</p>
+                <a href="{{ url_for('patents_list') }}" class="btn btn-light btn-sm">查看详情</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card text-dark bg-warning h-100 stats-card">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-clock-history me-2"></i>
+                <span>30天内到期</span>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title display-4 mb-4">{{ stats.due_soon_30 }}</h5>
+                <p class="card-text">将在未来30天内到期需要缴费的专利。</p>
+                <a href="{{ url_for('due_soon_patents') }}" class="btn btn-dark btn-sm">处理缴费</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card text-white bg-success h-100 stats-card">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-trophy me-2"></i>
+                <span>已报奖专利</span>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title display-4 mb-4">{{ stats.award_candidates }}</h5>
+                <p class="card-text">当前已经报过奖的专利数量。</p>
+                <a href="{{ url_for('award_candidates') }}" class="btn btn-light btn-sm">查看详情</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 法律状态分布 -->
+<div class="row mt-4 mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>专利法律状态分布</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>法律状态明细</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>状态</th>
+                            <th>数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-warning">申请</span></td>
+                            <td>{{ status_stats.申请 }}</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-success">授权</span></td>
+                            <td>{{ status_stats.授权 }}</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-danger">驳回</span></td>
+                            <td>{{ status_stats.驳回 }}</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary">失效</span></td>
+                            <td>{{ status_stats.失效 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷功能区 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('new_patent') }}" class="btn btn-outline-primary d-block">
+                            <i class="bi bi-plus-circle fs-4 d-block mb-2"></i>
+                            新增专利
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('patents_list') }}" class="btn btn-outline-secondary d-block">
+                            <i class="bi bi-card-list fs-4 d-block mb-2"></i>
+                            查看专利
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('export_patents') }}" class="btn btn-outline-success d-block">
+                            <i class="bi bi-file-earmark-excel fs-4 d-block mb-2"></i>
+                            导出数据
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info d-block" data-bs-toggle="modal" data-bs-target="#helpModal">
+                            <i class="bi bi-question-circle fs-4 d-block mb-2"></i>
+                            获取帮助
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 帮助模态框 -->
+<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="helpModalLabel">系统使用帮助</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6><i class="bi bi-info-circle me-2"></i>基础操作</h6>
+                <ul>
+                    <li>添加新专利：点击"新增专利"按钮</li>
+                    <li>编辑专利：在专利列表中点击"编辑"按钮</li>
+                    <li>导出数据：点击"导出数据"按钮生成Excel文件</li>
+                </ul>
+                <h6><i class="bi bi-calendar-check me-2"></i>缴费提醒</h6>
+                <p>系统将在以下时间点自动发送邮件提醒：</p>
+                <ul>
+                    <li>到期前30天（每周一检查）</li>
+                    <li>到期前7天（每日检查）</li>
+                    <li>到期当天（每日检查）</li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const statusChart = document.getElementById('statusChart');
+        if (!statusChart || typeof renderDoughnutChart !== 'function') {
+            return;
+        }
+
+        renderDoughnutChart(statusChart, {
+            labels: ['申请', '授权', '驳回', '失效'],
+            data: [
+                {{ status_stats.申请 }},
+                {{ status_stats.授权 }},
+                {{ status_stats.驳回 }},
+                {{ status_stats.失效 }}
+            ],
+            colors: ['#f2b134', '#1f8a70', '#d64550', '#5f6b73']
+        });
+    });
+</script>
+{% endblock %}
